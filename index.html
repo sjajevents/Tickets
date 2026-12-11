@@ -130,10 +130,9 @@
 (function () {
   'use strict';
 
-  // ====== FILL IN THESE TWO VALUES BEFORE UPLOADING ======
   var EXEC_URL = 'https://script.google.com/macros/s/AKfycbzYZba1luwq1La49y8HE2hxW4ysael6c9JFEpSVwbxW8aMC2AW_Bjv84unHli_TGELVJA/exec';        // your Apps Script web app link ending in /exec
   var BRIDGE_SECRET = '661bcd322ae647ba8b57f0a266507dc5f247857cf9364183ba023c9e18d022d0'; // printed by connectGithubTicketPage
-  // =======================================================
+ 
 
   var STORAGE_KEY = 'crystalMasqueradeStaffSession';
   var token = (new URLSearchParams(window.location.search).get('t') || '').trim().toLowerCase();
@@ -182,7 +181,44 @@
     $('statusTitle').textContent = used ? 'Already used' : 'Your ticket';
     $('ticketNumber').textContent = 'No. ' + (data.number || '');
     $('guestName').textContent = data.name || '';
-    $('guestMeta').textContent = [data.unit, data.guestType].filter(Boolean).join(' · ');
+    var unit = (data.unit || '').trim();
+    var guestType = (data.guestType || '').trim();
+    var payment = (data.paymentStatus || data.payment || data.status || '').trim().toLowerCase();
+
+    var paymentLabel = '';
+
+    if (payment === 'paid') {
+      paymentLabel = 'PAID';
+    } else if (
+      payment === 'on door' ||
+      payment === 'on-door' ||
+      payment === 'ondoor' ||
+      payment === 'not paid' ||
+      payment === 'not-paid' ||
+      payment === 'notpaid'
+    ) {
+      paymentLabel = 'ON DOOR';
+    }
+
+    var metaParts = [];
+
+    // Avoid showing "Anciens · Anciens"
+    if (
+      unit &&
+      guestType &&
+      unit.toLowerCase() === guestType.toLowerCase()
+    ) {
+      metaParts.push(unit);
+    } else {
+      if (unit) metaParts.push(unit);
+      if (guestType) metaParts.push(guestType);
+    }
+
+    if (paymentLabel) {
+      metaParts.push(paymentLabel);
+    }
+
+    $('guestMeta').textContent = metaParts.join(' · ');
     $('detail').textContent = used && data.checkedInAt ? 'Checked in at ' + data.checkedInAt : '';
     $('note').hidden = false;
     $('staff').hidden = false;
